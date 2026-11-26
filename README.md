@@ -1,24 +1,25 @@
-# Lunaris for Gentoo
+# Lunaris
 
 **Website: <https://lunaris.shahinabdi.com>** · formerly *dwm-btw* / `dwm-dotfiles`
 
-**Gentoo Linux with OpenRC + elogind** + [dwm](https://github.com/shahinabdi/lunaris-dwm) (X11) desktop: Tokyo Night colours, a Quickshell
+Arch Linux or Gentoo (OpenRC + elogind) + [dwm](https://github.com/shahinabdi/lunaris-dwm) (X11) desktop: Tokyo Night colours, a Quickshell
 quick-settings sidebar, rofi menus, PipeWire with a noise-cancelling mic, screenshots, clipboard history,
 per-screen scaling, drag-and-drop monitor layout and an in-place dwm restart.
 
-This is the Gentoo edition of **[Lunaris](https://github.com/shahinabdi/lunaris)** (Arch Linux). It follows the Arch repo and adds the Gentoo path (emerge, GURU, OpenRC). On Arch, use the Arch repo.
+One repo for both distros: `install.sh` detects Arch (`pacman` + AUR) or Gentoo (`emerge` + GURU, OpenRC) and takes the right path. The configs and the Quickshell sidebar are the same on both.
 
 The dwm source and its helper scripts (`dwm-shot`, `dwm-clip`, `dwm-power`, `dwm-display`, `dwm-dev`,
 `dwm-help`, `dwm-status`, …) live in the **[lunaris-dwm](https://github.com/shahinabdi/lunaris-dwm)** repo; this repo holds everything else and installs both.
 
 ## Install
 
-> Read **[GENTOO.md](GENTOO.md)** first: it needs a desktop profile, the GURU overlay and has its own package lists.
+> **Gentoo:** read **[GENTOO.md](GENTOO.md)** first: it needs a desktop profile, the GURU overlay and has its own package lists.
 
 ```sh
-sudo emerge --noreplace dev-vcs/git
-git clone https://github.com/shahinabdi/lunaris-gentoo.git ~/lunaris-gentoo
-cd ~/lunaris-gentoo
+sudo pacman -S --needed git                # Arch
+sudo emerge --noreplace dev-vcs/git        # Gentoo
+git clone https://github.com/shahinabdi/lunaris.git
+cd lunaris
 ./install.sh --dry-run   # see what it would do
 ./install.sh                      # French AZERTY keyboard (default)
 ./install.sh --keyboard qwerty    # QWERTY keyboard (US / UK / most others)

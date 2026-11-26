@@ -27,4 +27,4 @@ x11-misc/autorandr
 gui-apps/sddm gui-apps/sddm-gentoo-config gui-libs/display-manager-init dev-qt/qt5compat dev-qt/qtsvg
 # look: themes, icons, fonts (capitaine-cursors and Vazirmatn are not packaged: install.sh downloads them)
 x11-themes/gnome-themes-standard x11-themes/papirus-icon-theme gui-apps/qt6ct
-media-fonts/jetbrains-mono media-fonts/dejavu
+media-fonts/jetbrains-mono media-fonts/dejavu media-fonts/noto-emoji

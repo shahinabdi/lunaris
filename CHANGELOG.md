@@ -15,6 +15,14 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 
 ## [Unreleased]
 
+### Fixed
+- **Emoji showed as empty boxes** (VS Code, kitty, …): no emoji font was installed. Added `noto-fonts-emoji` (Arch) /
+  `media-fonts/noto-emoji` (Gentoo) to the core packages. Existing installs: `sudo pacman -S noto-fonts-emoji`.
+
+### Changed
+- **One repo for Arch and Gentoo**: `lunaris-gentoo` is merged into `lunaris`; `install.sh` picks the distro.
+  Gentoo clones: `git remote set-url origin https://github.com/shahinabdi/lunaris.git`.
+
 ### Added
 - **Drop-down menus for each screen** (Settings → Monitors): *Resolution* (every mode the screen has), *Refresh rate*
   (the rates of that resolution, e.g. 99.98 Hz instead of 59.97 Hz) and *Scale* (100–250 %). Settings → Screen & bar
