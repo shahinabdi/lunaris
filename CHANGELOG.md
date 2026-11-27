@@ -15,14 +15,6 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 
 ## [Unreleased]
 
-### Fixed
-- **Emoji showed as empty boxes** (VS Code, kitty, …): no emoji font was installed. Added `noto-fonts-emoji` (Arch) /
-  `media-fonts/noto-emoji` (Gentoo) to the core packages. Existing installs: `sudo pacman -S noto-fonts-emoji`.
-
-### Changed
-- **One repo for Arch and Gentoo**: `lunaris-gentoo` is merged into `lunaris`; `install.sh` picks the distro.
-  Gentoo clones: `git remote set-url origin https://github.com/shahinabdi/lunaris.git`.
-
 ### Added
 - **Drop-down menus for each screen** (Settings → Monitors): *Resolution* (every mode the screen has), *Refresh rate*
   (the rates of that resolution, e.g. 99.98 Hz instead of 59.97 Hz) and *Scale* (100–250 %). Settings → Screen & bar
@@ -55,6 +47,8 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 - Weekly update check without systemd: `lunaris-update autocheck --loop`, toggled with `lunaris-update timer on|off`.
 
 ### Changed
+- **One repo for Arch and Gentoo**: `lunaris-gentoo` is merged into `lunaris`; `install.sh` picks the distro.
+  Gentoo clones: `git remote set-url origin https://github.com/shahinabdi/lunaris.git`.
 - When a screen changes size (scale or resolution) the others are moved so screens that touched still touch, on the
   same side and with the same alignment, and none overlap (before: the others kept their position, leaving gaps or
   overlapping screens).
@@ -62,6 +56,8 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 - Suspend / reboot / shut down use `loginctl` (elogind) when there is no systemd.
 
 ### Fixed
+- **Emoji showed as empty boxes** (VS Code, kitty, …): no emoji font was installed. Added `noto-fonts-emoji` (Arch) /
+  `media-fonts/noto-emoji` (Gentoo) to the core packages. Existing installs: `sudo pacman -S noto-fonts-emoji`.
 - **Wallpaper spread over all the screens** when `feh` is built without Xinerama (Gentoo's default): `dwm-wall` now draws
   each screen's part itself (python-pillow) so every screen gets the whole image (fill / fit / center / tile per screen).
 - Monitors: the resolution of a scaled screen was shown as its scaled size (e.g. 2194x1234 instead of 3840x2160).
