@@ -2,11 +2,11 @@
 
 **Website: <https://lunaris.shahinabdi.com>** · formerly *dwm-btw* / `dwm-dotfiles`
 
-Arch Linux or Gentoo (OpenRC + elogind) + [dwm](https://github.com/shahinabdi/lunaris-dwm) (X11) desktop: Tokyo Night colours, a Quickshell
+Arch Linux, Gentoo (OpenRC + elogind) or NixOS + [dwm](https://github.com/shahinabdi/lunaris-dwm) (X11) desktop: Tokyo Night colours, a Quickshell
 quick-settings sidebar, rofi menus, PipeWire with a noise-cancelling mic, screenshots, clipboard history,
 per-screen scaling, drag-and-drop monitor layout and an in-place dwm restart.
 
-One repo for both distros: `install.sh` detects Arch (`pacman` + AUR) or Gentoo (`emerge` + GURU, OpenRC) and takes the right path. The configs and the Quickshell sidebar are the same on both.
+One repo for every distro: `install.sh` detects Arch (`pacman` + AUR), Gentoo (`emerge` + GURU, OpenRC) or NixOS and takes the right path; on NixOS the system part is a NixOS module (`flake.nix`, `programs.lunaris`) and `install.sh` only does the per-user part. The configs and the Quickshell sidebar are the same everywhere.
 
 The dwm source and its helper scripts (`dwm-shot`, `dwm-clip`, `dwm-power`, `dwm-display`, `dwm-dev`,
 `dwm-help`, `dwm-status`, …) live in the **[lunaris-dwm](https://github.com/shahinabdi/lunaris-dwm)** repo; this repo holds everything else and installs both.
@@ -14,10 +14,15 @@ The dwm source and its helper scripts (`dwm-shot`, `dwm-clip`, `dwm-power`, `dwm
 ## Install
 
 > **Gentoo:** read **[GENTOO.md](GENTOO.md)** first: it needs a desktop profile, the GURU overlay and has its own package lists.
+>
+> **NixOS:** read **[NIXOS.md](NIXOS.md)**: add this repo's flake to your system configuration
+> (`lunaris.nixosModules.default`, `programs.lunaris.enable = true;`), `nixos-rebuild switch`, then run `./install.sh`
+> for the per-user part (configs, keyboard profile, microphone).
 
 ```sh
 sudo pacman -S --needed git                # Arch
 sudo emerge --noreplace dev-vcs/git        # Gentoo
+# NixOS: git comes with the module (before that: nix-shell -p git)
 git clone https://github.com/shahinabdi/lunaris.git
 cd lunaris
 ./install.sh --dry-run   # see what it would do
@@ -66,7 +71,7 @@ What it does:
    (needs PipeWire running — if you install from a TTY, run `./install.sh --configs` again after `startx`)
 
 
-**What's new:** see [CHANGELOG.md](CHANGELOG.md) (current version: **0.11.0**).
+**What's new:** see [CHANGELOG.md](CHANGELOG.md) (current version: **0.12.0**).
 
 ## Bar
 Hover an item for details (network, volume, battery time left, CPU…); click the date for a calendar (with the
@@ -126,6 +131,7 @@ Add a new config by listing its path in `manifest.txt` and running `./sync.sh`.
 | `home/.config/systemd/user/clipmenud.service.d` | clipboard history: Ctrl+C copies only, 500 entries |
 | `templates/99-input-denoising.conf.in` | PipeWire RNNoise filter (mic name filled in at install) |
 | `system/etc/X11/xorg.conf.d/30-touchpad.conf` | tap-to-click, natural scrolling |
+| `flake.nix`, `nix/` | NixOS module (`programs.lunaris`): packages, dwm, SDDM theme, services ([NIXOS.md](NIXOS.md)) |
 
 ## Workspaces
 

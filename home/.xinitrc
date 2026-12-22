@@ -16,7 +16,8 @@ xsetroot -cursor_name left_ptr
 # keyboard: the system-wide layout lives in /etc/X11/xorg.conf.d/00-keyboard.conf
 # (written by install.sh) so hot-plugged / reconnected keyboards get it too.
 # This line is only a fallback: layouts from ~/.config/dwm-btw.conf (dwm-keyboard), default fr,ir.
-"$HOME/.local/bin/dwm-keyboard" apply 2>/dev/null || setxkbmap -layout fr,ir
+dk="$HOME/.local/bin/dwm-keyboard"; [ -x "$dk" ] || dk=dwm-keyboard   # NixOS: from the system profile
+"$dk" apply 2>/dev/null || setxkbmap -layout fr,ir
 xset r rate 250 40
 
 # session services: compositor (picom, vsync), clipboard history (Mod+v), audio (PipeWire)

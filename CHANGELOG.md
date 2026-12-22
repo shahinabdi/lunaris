@@ -13,6 +13,39 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 
 ---
 
+## [0.12.0] — 2026-12-22 · NixOS support
+
+### Added
+- **NixOS**: the `lunaris` repo is now a flake with a NixOS module, `programs.lunaris` (`enable`, `keyboard`,
+  `layouts`, `apps`, `unfreeApps`, `sddm`, `users`, `package`). It installs what `install.sh` installs on Arch and
+  Gentoo — the same packages from nixpkgs, fonts, X11 with the dwm session, SDDM with the Sugar Candy theme,
+  touchpad, keyboard layouts, NetworkManager, Bluetooth, PipeWire, monitor hotplug (autorandr + `dwm-autorandr`),
+  external monitor brightness (i2c) and the picom / clipmenud user units. dwm comes from the new `lunaris-dwm` flake,
+  built for your keyboard profile. VS Code and Obsidian need `nixpkgs.config.allowUnfree` (an assertion says so, or
+  `unfreeApps = false`). Guide: `NIXOS.md`.
+- `install.sh` detects NixOS and does only the per-user part there (configs, keyboard profile, noise-cancelling
+  mic, links of the Lunaris commands in `~/.local/bin`); without the module it prints the snippet to add.
+- `lunaris-dwm`: `flake.nix` with the `lunaris-dwm` package (`lunaris-dwm-azerty` / `lunaris-dwm-qwerty`), an overlay
+  and a dev shell; the helper scripts and `xkb-group` are installed next to dwm, with their tools on `PATH`.
+- `dwm-dev build` on NixOS: a user-local build of your `~/lunaris-dwm` checkout with Nix (`~/.local/bin/dwm`, no
+  sudo); without a checkout it explains how to change `programs.lunaris.keyboard` and rebuild.
+
+### Changed
+- `lunaris-update` on NixOS updates the configs only and says how to update the system
+  (`nix flake update lunaris && sudo nixos-rebuild switch`); a `lunaris-dwm` checkout is optional there.
+- `dwm-keyboard` without a saved profile uses the NixOS module's keyboard.
+
+### Fixed
+- Configs with paths that only exist on Arch / Gentoo: `picom.service` (`/usr/bin/picom` → `/usr/bin/env picom`), the
+  `fastfetch` wrapper (`/usr/bin/fastfetch`), the autorandr `postswitch` `PATH`; `dwm-lock`, `dwm-power` and
+  `dwm-monitor` find the other Lunaris commands on `PATH` when they are not in `~/.local/bin`.
+
+### Upgrade note
+- Arch and Gentoo: nothing to do (`install.sh` behaves as before). The updated `picom.service` and `fastfetch`
+  wrapper are deployed by the update like any config.
+
+---
+
 ## [0.11.0] — 2026-11-27 · Gentoo support, per-screen monitors, one repo
 
 ### Added

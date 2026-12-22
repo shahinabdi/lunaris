@@ -1,6 +1,8 @@
 #!/bin/sh
 # autorandr postswitch (Lunaris): runs after every monitor change, also from the udev hotplug service
-export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin"
+# (NixOS: the user and system profiles come last, the folders that don't exist are skipped)
+u=$(id -un)
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/etc/profiles/per-user/$u/bin:/run/current-system/sw/bin"
 dwm-monitor tearfree >/dev/null 2>&1                 # Gentoo / AMD X driver: no tearing on scaled screens
 dwm-wall restore --no-slideshow >/dev/null 2>&1      # wallpaper on every screen
 dwm-ctl refresh >/dev/null 2>&1                       # status bar

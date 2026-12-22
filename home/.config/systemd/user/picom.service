@@ -5,6 +5,7 @@ StartLimitIntervalSec=60
 StartLimitBurst=5
 
 [Service]
-ExecStart=/usr/bin/picom --backend glx --vsync
+# picom from PATH (/usr/bin on Arch / Gentoo, the system profile on NixOS)
+ExecStart=/usr/bin/env picom --backend glx --vsync
 Restart=on-failure
 RestartSec=1

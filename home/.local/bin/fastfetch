@@ -5,6 +5,11 @@
 #   mini     one short line per item    (anything smaller, e.g. a split tile)
 # Passing your own -c/--config (or --help etc.) goes straight to fastfetch.
 real=/usr/bin/fastfetch
+if [ ! -x "$real" ]; then   # NixOS & co: the first fastfetch on PATH that isn't this wrapper
+	self=$(readlink -f "$0")
+	real=$(type -ap fastfetch | while read -r p; do [ "$(readlink -f "$p")" = "$self" ] || { echo "$p"; break; }; done)
+	[ -n "$real" ] || { echo "fastfetch is not installed" >&2; exit 127; }
+fi
 for a in "$@"; do case $a in -c|--config|--config=*|-h|--help|--version|--list-*|--gen-config*) exec "$real" "$@" ;; esac; done
 d="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
 cols=$(tput cols 2>/dev/null || echo 120); rows=$(tput lines 2>/dev/null || echo 50)

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# install.sh — set up the Lunaris desktop on Arch Linux or Gentoo (OpenRC). See GENTOO.md for Gentoo.
+# install.sh — set up the Lunaris desktop on Arch Linux, Gentoo (OpenRC) or NixOS. See GENTOO.md / NIXOS.md.
+#   NixOS: packages, services, login screen and dwm come from the NixOS module of flake.nix (programs.lunaris);
+#   there this script only does the per-user part (configs, ~/.local/bin links, keyboard profile, RNNoise mic).
 #
 #   ./install.sh               everything: packages, apps, configs, dwm, services
 #   ./install.sh --dry-run     show what would happen, change nothing
@@ -30,7 +32,7 @@ DWM_DIR=${DWM_DIR:-$HOME/lunaris-dwm}
 DWM_REPO=${DWM_REPO:-https://github.com/shahinabdi/lunaris-dwm.git}
 STAMP=$(date +%Y%m%d-%H%M%S)
 
-DRY=0 LINK=0 APPS=1 AUR=1 ONLY_CONFIGS=0 SDDM=1 KEYBOARD="" LAYOUTS="" ANY_PROFILE=0
+DRY=0 LINK=0 APPS=1 AUR=1 ONLY_CONFIGS=0 SDDM=1 KEYBOARD="" LAYOUTS="" ANY_PROFILE=0 APPS_SET=0 SDDM_SET=0
 while (( $# )); do
 	a=$1; shift
 	case $a in
@@ -40,12 +42,12 @@ while (( $# )); do
 		--layouts)    LAYOUTS=${1:-}; shift || true ;;
 		--dry-run) DRY=1 ;;
 		--link)    LINK=1 ;;
-		--no-apps) APPS=0 ;;
+		--no-apps) APPS=0 APPS_SET=1 ;;
 		--no-aur|--no-overlay-apps) AUR=0 ;;
 		--any-profile) ANY_PROFILE=1 ;;
 		--configs) ONLY_CONFIGS=1 ;;
-		--no-sddm) SDDM=0 ;;
-		-h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+		--no-sddm) SDDM=0 SDDM_SET=1 ;;
+		-h|--help) sed -n '2,25p' "$0"; exit 0 ;;
 		*) echo "unknown option: $a (see --help)" >&2; exit 1 ;;
 	esac
 done
@@ -58,6 +60,17 @@ if [ -f "$KBD_CONF" ]; then
 	old=$( . "$KBD_CONF"; echo "${KEYBOARD:-}|${LAYOUTS:-}")
 	# keep the saved layouts only when the profile is not being changed on the command line
 	if [ -z "$KEYBOARD" ]; then KEYBOARD=${old%%|*}; [ -n "$LAYOUTS" ] || LAYOUTS=${old#*|}; fi
+fi
+# NixOS: no saved profile and no option -> the keyboard of the Lunaris NixOS module (written by the module)
+NIXOS_CONF=/etc/lunaris/nixos.conf
+if [ -z "$KEYBOARD" ] && [ -r "$NIXOS_CONF" ]; then
+	KEYBOARD=$(sed -n 's/^KEYBOARD=//p' "$NIXOS_CONF")
+	[ -n "$LAYOUTS" ] || LAYOUTS=$(sed -n 's/^LAYOUTS=//p' "$NIXOS_CONF")
+fi
+# NixOS: without --no-apps / --no-sddm, follow the module's apps / sddm
+if [ -r "$NIXOS_CONF" ]; then
+	(( APPS_SET )) || { v=$(sed -n 's/^APPS=//p' "$NIXOS_CONF"); [ -z "$v" ] || APPS=$v; }
+	(( SDDM_SET )) || { v=$(sed -n 's/^SDDM=//p' "$NIXOS_CONF"); [ -z "$v" ] || SDDM=$v; }
 fi
 KEYBOARD=${KEYBOARD:-azerty}
 case $KEYBOARD in azerty|qwerty) ;; *) echo "--keyboard must be azerty or qwerty" >&2; exit 1 ;; esac
@@ -76,9 +89,10 @@ pkgs() { grep -vE '^\s*(#|$)' "$REPO/packages/$1" | tr -s ' \n' ' '; }
 # ---------------------------------------------------------------- checks
 if   [ -f /etc/arch-release ];   then DISTRO=arch
 elif [ -f /etc/gentoo-release ]; then DISTRO=gentoo
-else die "This installer is for Arch Linux or Gentoo."; fi
+elif [ -f /etc/NIXOS ] || grep -qsE '^ID="?nixos"?$' /etc/os-release; then DISTRO=nixos
+else die "This installer is for Arch Linux, Gentoo or NixOS."; fi
 (( EUID != 0 )) || die "Run as your normal user (sudo is used when needed), not as root."
-command -v sudo >/dev/null || die "sudo is required."
+[ "$DISTRO" = nixos ] || command -v sudo >/dev/null || die "sudo is required."
 if [ "$DISTRO" = gentoo ]; then
 	[ -d /run/systemd/system ] && die "Gentoo with systemd is not supported yet — this installer expects OpenRC + elogind (see GENTOO.md)."
 	command -v rc-update >/dev/null || die "OpenRC (rc-update) not found."
@@ -192,6 +206,7 @@ extras_gentoo() {
 
 install_packages() {
 	[ "$DISTRO" = gentoo ] && { install_packages_gentoo; return; }
+	[ "$DISTRO" = nixos ] && { install_packages_nixos; return; }
 	step "Official packages"
 	local list
 	list=$(pkgs core.txt)
@@ -211,6 +226,98 @@ install_packages() {
 		# shellcheck disable=SC2086
 		run yay -S --needed --noconfirm --answerdiff None --answerclean None $(pkgs aur.txt)
 	fi
+}
+
+# ---------------------------------------------------------------- NixOS
+# The system half of this script is the NixOS module of flake.nix (programs.lunaris, see NIXOS.md): it installs
+# the packages, dwm (lunaris-dwm) and the login screen, and writes /etc/lunaris/nixos.conf ($NIXOS_CONF), read here.
+nixos_conf() { sed -n "s/^$1=//p" "$NIXOS_CONF" 2>/dev/null || true; }
+nixos_bool() { if [ "$1" = 1 ]; then echo true; else echo false; fi; }
+
+nixos_snippet() {
+	cat <<-EOF
+		    # flake.nix of your system configuration
+		    inputs.lunaris.url = "github:shahinabdi/lunaris";
+		    inputs.lunaris.inputs.nixpkgs.follows = "nixpkgs";
+		    # nixpkgs.lib.nixosSystem { modules = [ lunaris.nixosModules.default ./configuration.nix ]; }
+		    # configuration.nix:
+		    nixpkgs.config.allowUnfree = true;   # VS Code, Obsidian (or: programs.lunaris.unfreeApps = false;)
+		    programs.lunaris = {
+		      enable = true;
+		      keyboard = "$KEYBOARD";
+		      layouts = "$LAYOUTS";
+		      apps = $(nixos_bool "$APPS");
+		      sddm = $(nixos_bool "$SDDM");
+		      users = [ "$USER" ];
+		    };
+	EOF
+}
+
+install_packages_nixos() {
+	step "Packages, services, login screen: the Lunaris NixOS module"
+	if [ -r "$NIXOS_CONF" ]; then
+		info "programs.lunaris is enabled: packages, dwm, SDDM and the system settings come from it."
+		info "Change them in your configuration (keyboard, layouts, apps, sddm, users), then: sudo nixos-rebuild switch"
+		if [ "$(nixos_conf APPS)" != "$APPS" ] || [ "$(nixos_conf SDDM)" != "$SDDM" ]; then
+			warn "your options differ from the module (apps = $(nixos_bool "$(nixos_conf APPS)"), sddm = $(nixos_bool "$(nixos_conf SDDM)")):"
+			nixos_snippet
+		fi
+	else
+		warn "the Lunaris NixOS module is not enabled: nothing system-wide is installed by this script on NixOS."
+		info "Add it to your system flake (NIXOS.md), run  sudo nixos-rebuild switch  and then ./install.sh again:"
+		nixos_snippet
+	fi
+}
+
+# dwm and its scripts are in the system profile; ~/.local/bin/<command> links keep the paths that dunst
+# (dwm-notif), the systemd user units (lunaris-update) and ~/.xinitrc use on every distro
+build_dwm_nixos() {
+	step "dwm + helper scripts (NixOS module) -> links in ~/.local/bin"
+	local pkg s n t nk
+	pkg=$(nixos_conf DWM_PACKAGE)
+	if [ -z "$pkg" ] || [ ! -d "$pkg/bin" ]; then
+		warn "lunaris-dwm is not installed yet (enable programs.lunaris, nixos-rebuild switch, then run this again)"
+		return 0
+	fi
+	for s in "$pkg"/bin/*; do
+		n=$(basename "$s")
+		case $n in dwm|.*) continue ;; esac   # dwm itself stays the system's (or a user-local dwm-dev build)
+		t=/run/current-system/sw/bin/$n
+		[ -e "$t" ] || t=$s
+		[ "$(readlink "$HOME/.local/bin/$n" 2>/dev/null)" = "$t" ] && continue
+		run ln -sfn "$t" "$HOME/.local/bin/$n"
+		info "$n"
+	done
+	info "(-> /run/current-system/sw/bin: they follow nixos-rebuild)"
+	[ -L "$HOME/.local/bin/dwm" ] &&
+		warn "~/.local/bin/dwm is a user-local build (dwm-dev build): rm ~/.local/bin/dwm to use the system dwm"
+	if [ -f "$pkg/share/lunaris-dwm/current.jpg" ] && [ ! -e "$HOME/Pictures/Wallpapers/mountain-lake.jpg" ]; then
+		run install -m644 "$pkg/share/lunaris-dwm/current.jpg" "$HOME/Pictures/Wallpapers/mountain-lake.jpg"
+	fi
+	nk=$(nixos_conf KEYBOARD)
+	if [ -n "$nk" ] && [ "$nk" != "$KEYBOARD" ]; then
+		warn "dwm is built with the $nk keys but your profile is $KEYBOARD: set  programs.lunaris.keyboard = \"$KEYBOARD\";"
+		warn "and the layouts  programs.lunaris.layouts = \"$LAYOUTS\";  then sudo nixos-rebuild switch and Mod+Ctrl+Shift+q"
+	fi
+}
+
+setup_system_nixos() {
+	step "System settings (NixOS module)"
+	if [ -r "$NIXOS_CONF" ]; then
+		info "touchpad, keyboard layouts ($(nixos_conf LAYOUTS)), SDDM, NetworkManager, Bluetooth, PipeWire, autorandr,"
+		info "i2c (monitor brightness): set by programs.lunaris"
+		local g
+		for g in video i2c networkmanager; do
+			id -nG "$USER" | grep -qw "$g" ||
+				warn "you are not in the $g group: programs.lunaris.users = [ \"$USER\" ]; then nixos-rebuild switch, log in again"
+		done
+	else
+		warn "skipped: enable the Lunaris NixOS module (see above)"
+	fi
+
+	step "Theme"
+	(( DRY )) || gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+	(( DRY )) || gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark 2>/dev/null || true
 }
 
 # ---------------------------------------------------------------- configs
@@ -264,7 +371,7 @@ deploy_configs() {
 	fi
 	# folders open in Thunar (kitty registers itself for folders too), terminal apps use the default terminal
 	run xdg-mime default thunar.desktop inode/directory 2>/dev/null || true
-	command -v dwm-term >/dev/null && run dwm-term setup
+	if command -v dwm-term >/dev/null; then run dwm-term setup || true; fi
 	info "default terminal: kitty (sidebar → ⚙ Settings → Terminal to change it)"
 	if [ -d /run/systemd/system ]; then
 		run systemctl --user enable --now lunaris-update.timer 2>/dev/null || warn "could not enable the weekly update check (lunaris-update timer on)"
@@ -290,6 +397,10 @@ deploy_mic_filter() {
 	info "microphone: $mic"
 	local tmp; tmp=$(mktemp)
 	sed "s|@MIC_SOURCE@|$mic|g" "$REPO/templates/99-input-denoising.conf.in" > "$tmp"
+	if [ "$DISTRO" = nixos ]; then   # no /usr/lib: the plugin is linked in the system profile by the module
+		local so; so=$(nixos_conf RNNOISE_PLUGIN); so=${so:-/run/current-system/sw/lib/ladspa/librnnoise_ladspa.so}
+		sed -i "s|/usr/lib/ladspa/librnnoise_ladspa.so|$so|" "$tmp"
+	fi
 	put_file "$tmp" "$dst"; rm -f "$tmp"
 	if (( ! DRY )); then
 		if [ -d /run/systemd/system ]; then systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null || true
@@ -301,6 +412,7 @@ deploy_mic_filter() {
 
 # ---------------------------------------------------------------- dwm + scripts
 build_dwm() {
+	[ "$DISTRO" = nixos ] && { build_dwm_nixos; return; }
 	step "dwm ($DWM_DIR)"
 	if [ "$DISTRO" = gentoo ] && portageq has_version / x11-wm/dwm 2>/dev/null; then
 		warn "x11-wm/dwm (Portage) is installed too: SDDM would list two \"dwm\" sessions, and /usr/bin/dwm is not Lunaris."
@@ -447,6 +559,7 @@ setup_ddc() {
 
 setup_system() {
 	[ "$DISTRO" = gentoo ] && { setup_system_gentoo; return; }
+	[ "$DISTRO" = nixos ] && { setup_system_nixos; return; }
 	step "System settings (sudo)"
 	run sudo install -Dm644 "$REPO/system/etc/X11/xorg.conf.d/30-touchpad.conf" /etc/X11/xorg.conf.d/30-touchpad.conf
 	info "touchpad: tap-to-click, natural scrolling"
@@ -499,6 +612,7 @@ printf '%sLunaris installer%s  (%s, repo: %s)\n' "$c_blue" "$c_off" "$DISTRO" "$
 save_keyboard
 if (( ONLY_CONFIGS )); then
 	deploy_configs
+	if [ "$DISTRO" = nixos ]; then build_dwm; fi   # NixOS: only the ~/.local/bin links
 	deploy_mic_filter
 else
 	install_packages
@@ -509,6 +623,10 @@ else
 fi
 
 step "Done"
+if [ "$DISTRO" = nixos ]; then
+	[ -r "$NIXOS_CONF" ] || warn "NixOS: enable programs.lunaris (snippet above / NIXOS.md), nixos-rebuild switch, then ./install.sh again"
+	if [ "$(nixos_conf SDDM)" = 1 ]; then info "NixOS: SDDM starts at the next boot (or now: sudo systemctl restart display-manager)"; fi
+fi
 info "Log in on a TTY and run:  startx"
 info "Already in dwm? Restart it in place with Mod+Ctrl+Shift+q (or log out once)."
 info "Keys cheat sheet: Mod+Shift+h    Sidebar: Mod+a"
