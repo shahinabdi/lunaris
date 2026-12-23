@@ -113,6 +113,14 @@ in
   };
 
   config = mkIf cfg.enable {
+    # The installer's configuration.nix usually sets services.xserver.xkb.layout already: that value wins (only the
+    # login screen uses it; the dwm session switches to programs.lunaris.layouts itself), but say so.
+    warnings = lib.optional (config.services.xserver.xkb.layout != cfg.layouts) ''
+      services.xserver.xkb.layout is set to "${config.services.xserver.xkb.layout}" in your configuration, so the login
+      screen uses it instead of programs.lunaris.layouts ("${cfg.layouts}"). The dwm session still uses
+      programs.lunaris.layouts. Remove your xkb.layout line (or set it to "${cfg.layouts}") to silence this.
+    '';
+
     assertions = [
       {
         assertion = !cfg.unfreeApps || (unfreeAllowed pkgs.vscode && unfreeAllowed pkgs.obsidian);
@@ -136,8 +144,9 @@ in
     services.xserver = {
       enable = true;
       xkb = {
-        layout = cfg.layouts;
-        model = "pc105";
+        # 990: a layout already set in configuration.nix wins instead of conflicting (see the warning above)
+        layout = lib.mkOverride 990 cfg.layouts;
+        model = mkDefault "pc105";
       };
       # no SDDM: log in on a TTY and run startx (~/.xinitrc)
       displayManager.startx.enable = !cfg.sddm;
@@ -145,7 +154,8 @@ in
 
     services.displayManager = {
       sessionPackages = [ lunarisPkgs.lunaris-session ];
-      defaultSession = mkIf cfg.sddm (mkDefault "dwm");
+      # 990: above the mkDefault of desktop modules (Plasma, GNOME… set their own session), below a plain user value
+      defaultSession = mkIf cfg.sddm (lib.mkOverride 990 "dwm");
       sddm = mkIf cfg.sddm {
         enable = true;
         theme = "${lunarisPkgs.sddm-sugar-candy-dwm}/share/sddm/themes/sugar-candy-dwm";
@@ -229,9 +239,11 @@ in
     programs.dconf.enable = true; # gsettings (dark GTK theme)
     programs.thunar.enable = mkIf cfg.apps true;
 
-    qt = {
+    # qt5ct + qt6ct, QT_QPA_PLATFORMTHEME=qt5ct like ~/.xinitrc. Not with Plasma: it would replace Plasma's own Qt
+    # theme in the Plasma session too (the dwm session still gets qt5ct from ~/.xinitrc).
+    qt = mkIf (!config.services.desktopManager.plasma6.enable) {
       enable = true;
-      platformTheme = mkDefault "qt5ct"; # qt5ct + qt6ct, QT_QPA_PLATFORMTHEME=qt5ct like ~/.xinitrc
+      platformTheme = mkDefault "qt5ct";
     };
 
     users.groups = lib.genAttrs [ "video" "i2c" "networkmanager" ] (_: {
@@ -287,13 +299,18 @@ in
         curl
         unzip
         file
-        # look: GTK themes, icons, cursors (qt5ct / qt6ct come from qt.platformTheme)
+        # look: GTK themes, icons, cursors (qt5ct / qt6ct come from qt.platformTheme, or below with Plasma)
         gnome-themes-extra
         adw-gtk3
         papirus-icon-theme
         capitaine-cursors
       ])
       ++ [ lunarisPkgs.lunaris-session ]
+      # with Plasma, qt.platformTheme is left to Plasma: install qt5ct / qt6ct for the dwm session ourselves
+      ++ optionals config.services.desktopManager.plasma6.enable [
+        pkgs.libsForQt5.qt5ct
+        pkgs.qt6Packages.qt6ct
+      ]
       ++ optionals cfg.sddm [ lunarisPkgs.sddm-sugar-candy-dwm ]
       ++ optionals cfg.apps (
         with pkgs;
