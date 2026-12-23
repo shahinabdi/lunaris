@@ -79,6 +79,27 @@
           inherit (self.packages.${system}) sddm-sugar-candy-dwm lunaris-session dwm-autorandr;
           eval-azerty-sddm = evalCheck "azerty-sddm" (example "azerty" true);
           eval-qwerty-startx = evalCheck "qwerty-startx" (example "qwerty" false);
+          # next to Plasma 6, with the keyboard layout the NixOS installer writes into configuration.nix:
+          # no conflicting definitions, dwm stays the default session, Plasma keeps its own Qt theme
+          eval-with-plasma =
+            let
+              config =
+                (nixpkgs.lib.nixosSystem {
+                  modules = [
+                    self.nixosModules.default
+                    ./nix/example.nix
+                    {
+                      nixpkgs.hostPlatform = system;
+                      services.desktopManager.plasma6.enable = true;
+                      services.xserver.xkb.layout = "fr";
+                    }
+                  ];
+                }).config;
+            in
+            assert config.services.displayManager.defaultSession == "dwm";
+            assert config.qt.platformTheme != "qt5ct";
+            assert builtins.any (w: nixpkgs.lib.hasInfix "xkb.layout" w) config.warnings;
+            evalCheck "with-plasma" config.system.build.toplevel;
           # VM test (SDDM autologin, dwm, install.sh as the user): nix build .#checks.<system>.vm -L
           vm = import ./nix/tests/vm.nix {
             inherit pkgs;

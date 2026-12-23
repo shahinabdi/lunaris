@@ -283,6 +283,17 @@ come with `programs.lunaris.users`. Log out and in once after the first rebuild.
 
 **`programs.lunaris brings its own dwm`** — remove `services.xserver.windowManager.dwm.enable = true;`.
 
+**Next to Plasma, GNOME or another desktop** — keep it; both sessions are listed on the login screen. Lunaris makes
+**dwm** the default session and uses its own SDDM theme. To keep the other desktop as the default, set it
+yourself, e.g. `services.displayManager.defaultSession = "plasma";`. With Plasma, Lunaris leaves `qt.platformTheme`
+to Plasma (the dwm session still uses qt5ct). If you get `services.displayManager.defaultSession has conflicting
+definition values` from Lunaris 0.12.0, update the flake (`nix flake update lunaris`) or set the default session as
+above.
+
+**`services.xserver.xkb.layout is set to "fr" in your configuration`** (warning) — the NixOS installer writes a
+keyboard layout into `configuration.nix`. It wins, so the login screen uses it; the dwm session still switches to
+`programs.lunaris.layouts`. Remove the `layout = …;` line (or set it to the same value) to silence the warning.
+
 **`./install.sh` says the module is not enabled** — it looks for `/etc/lunaris/nixos.conf`, which only exists after
 `nixos-rebuild switch` with `programs.lunaris.enable = true;`.
 
