@@ -39,6 +39,11 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 - Configs with paths that only exist on Arch / Gentoo: `picom.service` (`/usr/bin/picom` → `/usr/bin/env picom`), the
   `fastfetch` wrapper (`/usr/bin/fastfetch`), the autorandr `postswitch` `PATH`; `dwm-lock`, `dwm-power` and
   `dwm-monitor` find the other Lunaris commands on `PATH` when they are not in `~/.local/bin`.
+- `install.sh` stopped silently right after *Configs* when Thunar had never been opened (no
+  `~/.config/Thunar/uca.xml`): `dwm-term setup` failed there. It no longer fails, and `install.sh` goes on if it
+  does. Hit every NixOS install, and Arch / Gentoo re-runs before Thunar was first opened or with `--no-apps`.
+- Changing the font size restarts notifications when `dunstctl reload` fails, also on NixOS (where the dunst process
+  is `.dunst-wrapped`).
 
 ### Upgrade note
 - Arch and Gentoo: nothing to do (`install.sh` behaves as before). The updated `picom.service` and `fastfetch`
