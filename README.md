@@ -71,7 +71,7 @@ What it does:
    (needs PipeWire running — if you install from a TTY, run `./install.sh --configs` again after `startx`)
 
 
-**What's new:** see [CHANGELOG.md](CHANGELOG.md) (current version: **0.12.0**).
+**What's new:** see [CHANGELOG.md](CHANGELOG.md) (current version: **0.12.1**).
 
 ## Bar
 Hover an item for details (network, volume, battery time left, CPU…); click the date for a calendar (with the

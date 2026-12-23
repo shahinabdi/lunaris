@@ -13,6 +13,25 @@ Update an existing install: sidebar → ⚙ Settings → **Updates**, or `lunari
 
 ---
 
+## [0.12.1] — 2026-12-23 · NixOS next to Plasma
+
+### Fixed
+- NixOS: enabling `programs.lunaris` on a system that also runs Plasma 6 (what the NixOS installer sets up) failed
+  with `services.displayManager.defaultSession has conflicting definition values`. dwm is now the default session
+  ahead of a desktop's own default; a `services.displayManager.defaultSession` you set yourself still wins.
+- NixOS: a keyboard layout already set in `configuration.nix` (the NixOS installer writes one) no longer conflicts
+  with `programs.lunaris.layouts`. Yours is used on the login screen, the dwm session still switches to
+  `programs.lunaris.layouts`, and a warning says so.
+- NixOS with Plasma 6: Lunaris no longer switches the Plasma session's Qt theme to qt5ct; the dwm session still
+  uses qt5ct.
+
+### Upgrade note
+- NixOS: `nix flake update lunaris` in your system flake, then `sudo nixos-rebuild switch`. If you added
+  `services.displayManager.defaultSession = "dwm";` as a workaround, you can remove it.
+- Arch and Gentoo: nothing changes.
+
+---
+
 ## [0.12.0] — 2026-12-22 · NixOS support
 
 ### Added
